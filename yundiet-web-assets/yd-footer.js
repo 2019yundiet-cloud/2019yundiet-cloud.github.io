@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_232__) {
+  if (window.__YD_FOOTER_V3_233__) {
     return;
   }
-  window.__YD_FOOTER_V3_232__ = true;
+  window.__YD_FOOTER_V3_233__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -147,7 +147,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.232', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.233', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -2852,6 +2852,7 @@
      아임웹은 칸만 잠그고, 특가만 담은 주문에도 「50,000원 이상 구매 시 사용 가능」이라고만 적어 고객이 오류로 알았다(12/30 문의 2건).
      - 담은 상품이 모두 적립금 제외(상품 설정) = 아임웹이 칸 위에 투명 덮개를 씌운다 → 금액을 채워도 안 된다는 것과 어디에 쓸 수 있는지
      - 덮개 없이 잠김 = 상품 금액이 모자람 → 얼마가 모자라는지
+     적립금은 석 달마다 소멸하므로(자동 소멸 알림톡 뒤 문의가 몰림) 「남아 있다」 같은 안심시키는 말은 쓰지 않는다.
      보이는 화면만 읽고 글만 덧붙인다. 하나라도 못 읽으면 원래 화면 그대로. 적립금 규칙·금액·결제 단추는 손대지 않는다. */
   function bindPointNotice() {
     if (window.__ydPointNotice || !/^\/shop_payment\/?$/.test(location.pathname)) return;
@@ -2891,7 +2892,7 @@
           kind = 'item';
           if (!minPrice && !asked) askMinPrice();
           say = ['담으신 상품에는 적립금을 쓸 수 없어요.', '특가·공동구매 상품은 금액과 상관없이 제외돼요.',
-            '적립금은 「단백밥 골라담기」 같은 일반 상품을 ' + (minPrice ? won(minPrice) + ' 이상 ' : '') + '주문하실 때 쓸 수 있어요. 지금 적립금은 그대로 남아 있어요.'];
+            '적립금은 「단백밥 골라담기」 같은 일반 상품을 ' + (minPrice ? won(minPrice) + ' 이상 ' : '') + '주문하실 때 쓸 수 있어요.'];
         } else if (limit && num(have[1]) >= num(limit[1])) {
           var sum = goodsPrice();
           if (sum > 0 && sum < minPrice) {
@@ -10186,7 +10187,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.232] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.233] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
