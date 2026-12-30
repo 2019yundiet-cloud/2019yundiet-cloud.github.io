@@ -3178,3 +3178,23 @@ body.yd-lm-sticky-on #kakao-talk-channel-chat-button { bottom: 80px !important; 
 
 /* 개편 화면 안내 줄: 긴 문구가 화면 밖으로 잘리지 않게 줄바꿈 (2026-12-30) */
 #yd2-msg { white-space: pre-line; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; border-radius: 18px; text-align: center; line-height: 1.45; word-break: keep-all; }
+
+/* 1인 구매 한도 팝업 (2026-12-30 대표 「한도 초과는 팝업으로, 설명을 더 잘」) — 메뉴 고르기 창보다 위 */
+#yd-bl .yd-pop-dim { z-index: 2147483600; }
+#yd-bl .yd-pop-wrap { z-index: 2147483601; }
+#yd-bl .yd-pop-card { max-height: 92vh; overflow-y: auto; word-break: keep-all; }
+#yd-bl .yd-pop-body { padding: 30px 20px 0; }
+#yd-bl .yd-bl-tag { display: inline-block; margin: 0 0 10px; padding: 5px 12px; border-radius: 999px; background: #EEF3E6; color: #2D3A1F; font-size: 13px; font-weight: 700; }
+#yd-bl .yd-pop-title { font-size: 20px; margin-bottom: 8px; }
+#yd-bl .yd-pop-title b { color: #E60000; }
+#yd-bl .yd-pop-desc { font-size: 15px; color: #333; }
+#yd-bl .yd-bl-ex { margin: 14px 0; padding: 12px; border-radius: 12px; background: #F6F6F2; font-size: 14px; line-height: 1.6; color: #333; }
+#yd-bl .yd-bl-ex small { display: block; font-size: 12px; color: #777; }
+#yd-bl .yd-bl-how { margin: 0; padding: 0; list-style: none; text-align: left; font-size: 14px; line-height: 1.55; color: #333; }
+#yd-bl .yd-bl-how li { padding: 10px 0; border-top: 1px solid #EEE; }
+#yd-bl .yd-bl-how b { display: block; color: #191919; }
+#yd-bl .yd-pop-cta { animation: none; background: #2D3A1F; font-size: 16px; }
+#yd-bl .yd-pop-cta::after { display: none; }
+#yd-bl .yd-pop-cta:last-child { margin-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+#yd-bl .yd-pop-later { color: #555; font-size: 14px; padding-top: 14px; }
+@media (max-height: 620px) { #yd-bl .yd-bl-ex { display: none; } #yd-bl .yd-pop-body { padding-top: 22px; } #yd-bl .yd-bl-how { margin-top: 12px; } }

@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_230__) {
+  if (window.__YD_FOOTER_V3_231__) {
     return;
   }
-  window.__YD_FOOTER_V3_230__ = true;
+  window.__YD_FOOTER_V3_231__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -147,7 +147,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.230', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.231', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -2752,16 +2752,73 @@
     }
     var m = t.match(/1인당\s*최대\s*구매\s*수량은\s*([\d,]+)\s*개/);
     if (!m) return null;
-    return { guest: false, text: '이 특가는 한 분당 총 ' + m[1] + '개까지 살 수 있어요.\n지난 주문에서 사신 수량도 함께 계산돼요.\n\n수량을 줄여 주세요.' +
+    return { guest: false, max: Number(m[1].replace(/,/g, '')), dan: /단백밥|단백질 저당 도시락/.test(t), set: /식단 세트/.test(t), text: '이 특가는 한 분당 총 ' + m[1] + '개까지 살 수 있어요.\n지난 주문에서 사신 수량도 함께 계산돼요.\n\n수량을 줄여 주세요.' +
       (/단백밥/.test(t) && /골라담기/.test(t) ? ' 더 필요하시면 특가가 아닌 \'단백밥 골라담기\' 상품에서 주문하실 수 있어요.' : '') };
+  }
+  /* 한도 초과 팝업. 한도 걸린 상품은 모두 단백밥 특가라 같은 메뉴의 상시 상품(672)으로 이어 준다. 띄우면 true, 못 띄우면 false(원래 안내로) */
+  function showBuyLimitPopup(info) {
+    try {
+      if (!document.body || !(info.max > 0)) return false;
+      if (document.getElementById('yd-bl')) return true;
+      var n = info.max, past = Math.max(n - 6, 1), now = 10;
+      var u = info.set ? '개' : '팩', ul = info.set ? '개를' : '팩을'; /* 식단 세트(1271)는 1개가 한 세트 */
+      var root = document.createElement('div');
+      root.id = 'yd-bl';
+      root.innerHTML = '<div class="yd-pop-dim"></div><div class="yd-pop-wrap"><div class="yd-pop-card" role="dialog" aria-modal="true" aria-labelledby="yd-bl-title">' +
+        '<button type="button" class="yd-pop-x" aria-label="닫기">✕</button><div class="yd-pop-body">' +
+        '<p class="yd-bl-tag">결제 오류가 아니에요</p>' +
+        '<p class="yd-pop-title" id="yd-bl-title">이 특가는 한 분당<br><b>총 ' + n + u + '</b>까지 살 수 있어요</p>' +
+        '<p class="yd-pop-desc">지난 주문에서 사신 수량도<br>모두 더해서 계산돼요.</p>' +
+        '<div class="yd-bl-ex"><small>예를 들면</small>지난 주문 ' + past + u + ' + 이번 ' + now + u + ' = ' + (past + now) + u + '<br>' + n + ul + ' 넘어서 담기지 않아요</div>' +
+        '<ul class="yd-bl-how"><li><b>아직 ' + n + ul + ' 다 안 사셨다면</b>이번 수량을 줄여서 다시 담아 주세요.</li>' +
+        '<li><b>이미 ' + n + ul + ' 다 사셨다면</b>' + (info.dan ? '같은 단백밥을 「단백밥 골라담기」에서 일반 판매가로 주문하실 수 있어요.' : '이 특가는 더 구매하실 수 없어요.') + '</li></ul></div>' +
+        '<button type="button" class="yd-pop-cta">' + (info.dan ? '단백밥 골라담기로 주문하기' : '확인') + '</button>' +
+        (info.dan ? '<button type="button" class="yd-pop-later">수량 줄이러 가기</button>' : '') + '</div></div>';
+      var back = document.activeElement;
+      var remember = function(on) { try { if (on) sessionStorage.setItem('yd_bl', JSON.stringify({ at: Date.now(), max: n, dan: info.dan, set: info.set })); else sessionStorage.removeItem('yd_bl'); } catch (err) {} };
+      var close = function() {
+        remember(false);
+        document.removeEventListener('keydown', onKey, true);
+        root.remove();
+        try { if (back && back.focus) back.focus({ preventScroll: true }); } catch (err) {}
+      };
+      var onKey = function(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+      root.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var t = e.target;
+        if (t.closest('.yd-pop-cta')) {
+          close();
+          ydGaEvent('yd_buy_limit_popup', { action: info.dan ? 'go_regular' : 'ok', limit: n });
+          if (info.dan) location.href = '/shop_view/?idx=672';
+        } else if (t.closest('.yd-pop-later, .yd-pop-x') || !t.closest('.yd-pop-card')) {
+          close();
+        }
+      });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(root);
+      remember(true);
+      window.requestAnimationFrame(function() { window.requestAnimationFrame(function() {
+        qsa('.yd-pop-dim, .yd-pop-card', root).forEach(function(el) { el.classList.add('yd-pop-on'); });
+      }); });
+      try { qs('.yd-pop-cta', root).focus({ preventScroll: true }); } catch (err) {}
+      ydGaEvent('yd_buy_limit_popup', { action: 'view', limit: n });
+      return true;
+    } catch (err) { return false; }
   }
   function bindBuyLimitNotice() {
     if (window.__ydBuyLimitNotice) return;
     window.__ydBuyLimitNotice = true;
+    /* 안내 직후 아임웹이 화면을 새로 고치면 한 번 이어서 보여 준다(5초 안일 때만) */
+    try {
+      var kept = JSON.parse(sessionStorage.getItem('yd_bl') || 'null');
+      sessionStorage.removeItem('yd_bl');
+      if (kept && Date.now() - kept.at < 5000) onReady(function() { showBuyLimitPopup(kept); });
+    } catch (err) {}
     var nativeAlert = window.alert;
     window.alert = function(msg) {
       var out = null;
       try { out = buyLimitText(msg); if (out && out.guest) window.__ydGuestLimitHit = true; } catch (err) { out = null; }
+      if (out && !out.guest && showBuyLimitPopup(out)) return;
       return nativeAlert.call(window, out ? out.text : msg);
     };
     var tries = 0;
@@ -2772,7 +2829,11 @@
       var ours = '', until = 0, hide = 0;
       new MutationObserver(function() {
         var out = buyLimitText(el.textContent);
-        if (out) { /* 바꾼 글은 위 두 문구에 안 맞아 되풀이되지 않는다 */
+        if (out && !out.guest && showBuyLimitPopup(out)) {
+          until = 0;
+          el.classList.remove('on');
+          el.textContent = ''; /* 팝업이 대신 말한다 */
+        } else if (out) { /* 바꾼 글은 위 두 문구에 안 맞아 되풀이되지 않는다 */
           ours = out.text;
           until = Date.now() + 9000;
           el.textContent = ours;
@@ -10048,7 +10109,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.230] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.231] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
