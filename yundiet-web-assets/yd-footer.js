@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_231__) {
+  if (window.__YD_FOOTER_V3_232__) {
     return;
   }
-  window.__YD_FOOTER_V3_231__ = true;
+  window.__YD_FOOTER_V3_232__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -147,7 +147,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.231', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.232', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -2846,6 +2846,82 @@
         }
       }).observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }, 500);
+  }
+
+  /* 결제 화면: 적립금 칸이 잠긴 까닭을 바로 알려 준다 (2026-12-30 대표 「다른 오류도 해결할 수 있는 것들 바로 해결하자」)
+     아임웹은 칸만 잠그고, 특가만 담은 주문에도 「50,000원 이상 구매 시 사용 가능」이라고만 적어 고객이 오류로 알았다(12/30 문의 2건).
+     - 담은 상품이 모두 적립금 제외(상품 설정) = 아임웹이 칸 위에 투명 덮개를 씌운다 → 금액을 채워도 안 된다는 것과 어디에 쓸 수 있는지
+     - 덮개 없이 잠김 = 상품 금액이 모자람 → 얼마가 모자라는지
+     보이는 화면만 읽고 글만 덧붙인다. 하나라도 못 읽으면 원래 화면 그대로. 적립금 규칙·금액·결제 단추는 손대지 않는다. */
+  function bindPointNotice() {
+    if (window.__ydPointNotice || !/^\/shop_payment\/?$/.test(location.pathname)) return;
+    window.__ydPointNotice = true;
+    var minPrice = 0, asked = false, last = '', told = false, hid = null;
+    var num = function(t) { return Number(String(t).replace(/,/g, '')) || 0; };
+    var won = function(n) { return n.toLocaleString('ko-KR') + '원'; };
+    var RULE = /보유\s*적립금\s*([\d,]+)\s*이상\s*([\d,]+)\s*원\s*이상/;
+    function askMinPrice() { /* 특가로 5만 원을 넘기면 아임웹이 조건 글을 지워 금액을 알 수 없다 → 사이트 설정에서 읽는다 */
+      asked = true;
+      fetch('/ajax/oms/OMS_get_site_info.cm', { credentials: 'same-origin' }).then(function(r) { return r.json(); })
+        .then(function(d) { minPrice = Number(d && d.useLimitPrice) || 0; }).catch(function() {});
+    }
+    /* 아임웹은 기간 할인이 빠진 줄 금액의 합으로 판정한다. 요약의 「상품가격」은 할인 전 값이라, 줄마다 읽고 합이 요약과 맞을 때만 쓴다 */
+    function goodsPrice() {
+      var cost = function(el) { var m = el && el.textContent.trim().match(/^([\d,]+)원$/); return m ? num(m[1]) : NaN; };
+      var pay = 0, before = 0;
+      qsa('[data-order-form-section] li a[href^="/shop_view/?idx="]').forEach(function(a) {
+        var line = qsa('p', a).pop(), spans = line ? line.children : [];
+        pay += cost(spans[0]);
+        before += cost(spans[spans.length - 1]);
+      });
+      var label = qsa('[data-order-form-section] span').filter(function(el) { return el.textContent.trim() === '상품가격'; })[0];
+      return before > 0 && before === cost(label && label.nextElementSibling) ? pay : 0;
+    }
+    function tick() {
+      var btn = qsa('form button[type="button"]').filter(function(b) { return b.textContent.trim() === '전액사용'; })[0];
+      var form = btn && btn.closest('form'), box = form && form.nextElementSibling;
+      var note = document.getElementById('yd-point-note');
+      var have = box && box.textContent.match(/보유\s*적립금\s*([\d,]+)/);
+      var kind = '', say = null, rule = null;
+      if (btn && btn.disabled && have && num(have[1]) > 0) {
+        qsa('p', box).forEach(function(p) { if (p !== note && RULE.test(p.textContent)) rule = p; });
+        var limit = rule ? rule.textContent.match(RULE) : null;
+        if (limit) minPrice = num(limit[2]);
+        if (btn.nextElementSibling) {
+          kind = 'item';
+          if (!minPrice && !asked) askMinPrice();
+          say = ['담으신 상품에는 적립금을 쓸 수 없어요.', '특가·공동구매 상품은 금액과 상관없이 제외돼요.',
+            '적립금은 「단백밥 골라담기」 같은 일반 상품을 ' + (minPrice ? won(minPrice) + ' 이상 ' : '') + '주문하실 때 쓸 수 있어요. 지금 적립금은 그대로 남아 있어요.'];
+        } else if (limit && num(have[1]) >= num(limit[1])) {
+          var sum = goodsPrice();
+          if (sum > 0 && sum < minPrice) {
+            kind = 'amount';
+            say = ['적립금은 상품 금액 ' + won(minPrice) + '부터 쓸 수 있어요.', '지금 ' + won(sum) + '이라 ' + won(minPrice - sum) + ' 더 담으시면 돼요.'];
+          }
+        }
+      }
+      var key = say ? say.join('|') : '';
+      var steady = key === last; /* 화면이 그려지는 중의 잠깐 상태에는 말하지 않는다(두 번 이어 같을 때만) */
+      last = key;
+      if (!say) { if (note) note.remove(); if (hid) { hid.style.display = ''; hid = null; } return; }
+      if (!steady) return;
+      if (rule && rule.style.display !== 'none') { rule.style.display = 'none'; hid = rule; } /* 같은 말을 더 정확히 하므로 원래 조건 글은 가린다 */
+      if (note && note.parentNode === box && note.getAttribute('data-key') === key) return;
+      if (note) note.remove();
+      note = document.createElement('div');
+      note.id = 'yd-point-note';
+      note.setAttribute('data-key', key);
+      note.style.cssText = 'margin:8px 0 0;padding:10px 12px;border-radius:8px;background:#f6f6f1;color:#333;font-size:13px;line-height:1.55;text-align:left;word-break:keep-all';
+      say.forEach(function(t, i) {
+        var row = document.createElement(i ? 'span' : 'b');
+        row.style.display = 'block';
+        row.textContent = t;
+        note.appendChild(row);
+      });
+      box.appendChild(note);
+      if (!told) { told = true; ydGaEvent('yd_point_notice', { reason: kind }); }
+    }
+    onReady(function() { window.setInterval(function() { try { tick(); } catch (err) {} }, 700); });
   }
 
   /* ═══ 신규. 옵션 선택 플로우 (바텀시트 UI — 레갈로 시안 이식) ═══
@@ -9436,6 +9512,7 @@
 
   /* 옵션 플로우는 본문 파싱 직후 즉시 부팅 (yd-bs-root 가드로 중복 방지) */
   try { bindBuyLimitNotice(); } catch (err) {}
+  try { bindPointNotice(); } catch (err) {}
   try { bindOptionFlow(); } catch (err) {}
 
   /* 하단 탭바 쇼핑→데이터 관리 교체도 즉시 부팅 — onReady 대기 중 쇼핑 탭 노출(FOUC)·
@@ -10109,7 +10186,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.231] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.232] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
