@@ -2,10 +2,10 @@
 (function() {
   'use strict';
 
-  if (window.__YD_FOOTER_V3_234__) {
+  if (window.__YD_FOOTER_V3_235__) {
     return;
   }
-  window.__YD_FOOTER_V3_234__ = true;
+  window.__YD_FOOTER_V3_235__ = true;
 
   const CONFIG = {
     BEST_URL: 'https://www.yundiet.com/best',
@@ -79,7 +79,7 @@
   const GROUP_MIN = {
     /* 단백밥 골라담기(672·광고 랜딩 1260·1218·1263·1264·1265·1266) + 밥도감(1262) — 그 밖의 단백밥 상품은 옵션 이름 꼴로 잡는다 */
     ids: { 672: 1, 1218: 1, 1260: 1, 1262: 1, 1263: 1, 1264: 1, 1265: 1, 1266: 1 },
-    menuName: /^\s*\[\s*(?:\d+\s*(?:단백밥|밥도감)|[LS])\s*\]/,
+    menuName: /^\s*\[\s*(?:\d+\s*(?:단백밥|밥도감|도시락)|[LS])\s*\]/,
     min: 6,
     UNIT_PRICE: 5190,
     sepShip: { 650: 1 },
@@ -147,7 +147,7 @@
   }
 
   /* ── 자체 검증 (콘솔에서 YD_CHECK() 실행) ── */
-  const ydStatus = { version: '3.234', page: location.pathname, features: {} };
+  const ydStatus = { version: '3.235', page: location.pathname, features: {} };
   function ydMark(key, ok, note) {
     ydStatus.features[key] = { ok: !!ok, note: note || '' };
   }
@@ -3103,8 +3103,8 @@
          (안 그러면 예전 줄 목록·'+700원' 추가금 표시로 돌아간다) */
       var mixedLines = tab4On && hasReq(/^\[\s*\d+\s*단백밥\s*\]/);
       /* 밥도감만 있는 상품(1262): 탭 1개라 탭 줄은 숨기고 메뉴 설명·실제 가격만 새 방식으로 */
-      var bapdogamOnly = tab4On && !mixedLines && reqNames.length > 0 && hasReq(/^\[\s*\d+\s*밥도감\s*\]/) &&
-        reqNames.every(function(n) { return /밥도감/.test(n) || isNoticeOption(n); });
+      var bapdogamOnly = tab4On && !mixedLines && reqNames.length > 0 && hasReq(/^\[\s*\d+\s*(?:밥도감|도시락)\s*\]/) &&
+        reqNames.every(function(n) { return /밥도감|\[\s*\d+\s*도시락\s*\]/.test(n) || isNoticeOption(n); });
       var detectedScheme = ((hasReq(/^\[S\]/i) && hasReq(/^\[L\]/i)) || mixedLines || bapdogamOnly) ? 'size' : 'groups';
       /* 2026-12-28 대표: 1262(단백질 도시락, 옛 밥도감)에 저당소스 닭가슴살 5가지('[13 단백밥] 볼케이노(소스 포함)' …)를 같이 판다 → 탭 두 개. 주문 조건·문구는 지금 그대로(6개 문구를 새로 붙이지 않음) */
       var BOX_COPY = { min: 1, headline: '도시락 메뉴를 골라주세요.', lead: '원하는 도시락을 자유롭게 섞어 담을 수 있습니다.', unit: '도시락' };
@@ -3248,7 +3248,7 @@
     /* 돈다리살 고추장맛(단백밥 신메뉴)도 저당 한식 탭 (2026-10-08 대표 지시) */
     var premiumPattern = /함박|쌈장|불고기|제육|훈제오리|돈다리살/;
     var categoryOf = function(name) {
-      if (tab4On && /밥도감/.test(name)) return 'B';
+      if (tab4On && /밥도감|\[\s*\d+\s*도시락\s*\]/.test(name)) return 'B'; /* 2026-12-28 대표 「밥도감 이름 빼고 단백질 도시락으로」: 1262 옵션 이름 [01 도시락] … */
       if (premiumPattern.test(name)) return 'P';
       return /^\[S\]/i.test(name) || (tab4On && /S\s*사이즈/i.test(name)) ? 'S' : 'L';
     };
@@ -10189,7 +10189,7 @@
     window.setTimeout(function() {
       Object.keys(ydStatus.features).forEach(function(key) {
         if (!ydStatus.features[key].ok) {
-          console.warn('[YD v3.234] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
+          console.warn('[YD v3.235] 미적용 감지: ' + key + ' — ' + ydStatus.features[key].note + ' (YD_CHECK()로 상세 확인)');
         }
       });
     }, 6000);
